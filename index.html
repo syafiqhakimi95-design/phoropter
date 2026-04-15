@@ -3,94 +3,121 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulasi Optometri</title>
+    <title>Phoropter Pro Simulator</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/Draggable.min.js"></script>
+
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            background: #121212; 
+            color: white; 
+            overflow: hidden;
+            /* Elakkan skrin ter-zoom bila pusing kanta di mobile */
+            touch-action: none; 
         }
 
-        body {
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            background-color: #1e1e1e;
-            color: #fff;
-        }
-
-        /* BAHAGIAN ATAS: PHOROPTER CONTROLS */
-        .top-section {
-            flex: 1;
-            background-color: #2c3e50;
+        /* --- BAHAGIAN ATAS: OPERATOR / PHOROPTER --- */
+        .operator-panel {
+            flex: 1.2;
+            background: #2c3e50;
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            border-bottom: 5px solid #000;
-            padding: 20px;
+            border-bottom: 4px solid #000;
         }
 
-        .controls-container {
-            display: flex;
-            align-items: center;
-            gap: 30px;
-            margin-top: 20px;
-        }
-
-        .btn {
-            background-color: #e74c3c;
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            font-size: 24px;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: 0.2s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-        }
-
-        .btn:active {
-            transform: scale(0.95);
-        }
-
-        .btn.plus { background-color: #27ae60; }
-
-        .lens-display {
-            background: #fff;
-            color: #000;
-            width: 150px;
-            height: 150px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            font-weight: bold;
-            border: 8px solid #bdc3c7;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
-        }
-
-        /* BAHAGIAN SETTING (Sembunyi dari pesakit) */
-        .patient-setting {
-            margin-top: 20px;
-            background: rgba(0,0,0,0.3);
+        .digital-display {
+            background: #000;
+            color: #00ff00;
+            font-family: monospace;
+            font-size: 2rem;
             padding: 10px 20px;
             border-radius: 8px;
-            font-size: 14px;
-        }
-        .patient-setting input {
-            padding: 5px;
-            font-size: 16px;
-            width: 80px;
-            text-align: center;
+            border: 2px solid #555;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
         }
 
-        /* BAHAGIAN BAWAH: SNELLEN CHART (PATIENT VIEW) */
-        .bottom-section {
+        /* * RUANGAN UNTUK GAMBAR PHOROPTER ANDA 
+         * Bila anda dah ada gambar PNG Phoropter sebenar, jadikan ia background di sini.
+         */
+        .phoropter-body {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            background: #34495e;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        /* KANTA YANG BOLEH DIPUSING (DIAL) */
+        .dial {
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            /* Ganti background di bawah dengan imej PNG kanta anda nanti:
+               background-image: url('kanta-sph.png'); background-size: cover; */
+            background: radial-gradient(circle, #7f8c8d 30%, #2c3e50 100%);
+            border: 8px solid #bdc3c7;
+            cursor: grab;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            box-shadow: 0 10px 15px rgba(0,0,0,0.5);
+        }
+        
+        .dial:active { cursor: grabbing; }
+
+        /* Penanda darjah putaran pada kanta */
+        .dial-marker {
+            width: 12px;
+            height: 30px;
+            background: #e74c3c;
+            border-radius: 0 0 5px 5px;
+            margin-top: -8px;
+        }
+
+        /* Lubang kanta pemerhatian (tengah) */
+        .view-hole {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #121212;
+            border-radius: 50%;
+            border: 4px solid #1a252f;
+            z-index: 10;
+        }
+
+        .secret-settings {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .secret-settings input {
+            width: 60px; padding: 4px; text-align: center;
+        }
+
+        /* --- BAHAGIAN BAWAH: SNELLEN CHART --- */
+        .patient-view {
             flex: 1;
-            background-color: #ecf0f1;
+            background: #ecf0f1;
             color: #000;
             display: flex;
             flex-direction: column;
@@ -100,100 +127,143 @@
             position: relative;
         }
 
-        .snellen-chart {
-            text-align: center;
-            font-family: serif;
-            font-weight: bold;
-            line-height: 1.2;
-            /* Transisi lancar bila tahap blur bertukar */
-            transition: filter 0.3s ease-in-out; 
-        }
-
-        .snellen-chart div { margin-bottom: 10px; }
-        .row-1 { font-size: 120px; }
-        .row-2 { font-size: 90px; }
-        .row-3 { font-size: 70px; letter-spacing: 15px; }
-        .row-4 { font-size: 50px; letter-spacing: 20px; }
-        .row-5 { font-size: 35px; letter-spacing: 25px; }
-
         .view-label {
             position: absolute;
             top: 10px;
             left: 10px;
             color: #7f8c8d;
-            font-size: 14px;
-            font-family: sans-serif;
+            font-weight: bold;
         }
+
+        .snellen-chart {
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-weight: 900;
+            line-height: 1.1;
+            /* Filter blur yang lancar */
+            transition: filter 0.1s ease-out; 
+        }
+
+        .row-1 { font-size: 100px; }
+        .row-2 { font-size: 70px; letter-spacing: 10px; }
+        .row-3 { font-size: 50px; letter-spacing: 15px; }
+        .row-4 { font-size: 35px; letter-spacing: 20px; }
     </style>
 </head>
 <body>
 
-    <div class="top-section">
-        <h2>Phoropter (Operator View)</h2>
+    <div class="operator-panel">
         
-        <div class="controls-container">
-            <button class="btn minus" onclick="adjustPhoropter(-0.25)">- 0.25</button>
-            <div class="lens-display" id="phoropter-power">0.00</div>
-            <button class="btn plus" onclick="adjustPhoropter(0.25)">+ 0.25</button>
+        <div class="secret-settings">
+            Rx Pesakit: <input type="number" id="rx-patient" step="0.25" value="-2.00" onchange="updateVision()">
         </div>
 
-        <div class="patient-setting">
-            <label>Set Power Sebenar Pesakit (Rahsia): </label>
-            <input type="number" id="actual-power" step="0.25" value="-2.00" onchange="updateVision()">
+        <div class="digital-display" id="power-display">SPH: 0.00</div>
+
+        <div class="phoropter-body">
+            <div class="dial" id="sph-dial">
+                <div class="dial-marker"></div>
+            </div>
+            <div class="view-hole"></div>
         </div>
+
     </div>
 
-    <div class="bottom-section">
-        <div class="view-label">Pandangan Mata Pesakit (Simulasi)</div>
+    <div class="patient-view">
+        <div class="view-label">Pandangan Pesakit (Simulasi)</div>
         
-        <div class="snellen-chart" id="patient-vision">
+        <div class="snellen-chart" id="snellen">
             <div class="row-1">E</div>
             <div class="row-2">F P</div>
             <div class="row-3">T O Z</div>
             <div class="row-4">L P E D</div>
-            <div class="row-5">P E C F D</div>
         </div>
     </div>
 
     <script>
-        // Set nilai awal
-        let currentPhoropterPower = 0.00;
+        // --- KONFIGURASI ---
+        let currentPower = 0.00;
+        let lastRotation = 0;
+        const degreePerClick = 15; // Setiap 15 darjah kanta pusing = 1 klik
+        const powerPerClick = 0.25;
 
-        function adjustPhoropter(amount) {
-            currentPhoropterPower += amount;
+        // --- SISTEM AUDIO KLIK (Tanpa perlu fail MP3) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playClickSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
             
-            // Format paparan supaya ada 2 titik perpuluhan dan tanda + kalau positif
-            let displayString = currentPhoropterPower.toFixed(2);
-            if (currentPhoropterPower > 0) {
-                displayString = "+" + displayString;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); // Pitch bunyi klik
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+            
+            gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.05);
+        }
+
+        // --- SISTEM VIBRATION (HAPTIC) ---
+        function triggerHaptic() {
+            if (navigator.vibrate) {
+                navigator.vibrate(15); // Gegar 15 milisaat untuk Android
             }
-            
-            document.getElementById('phoropter-power').innerText = displayString;
-            updateVision();
         }
 
+        // --- LOGIK UPDATE PENGLIHATAN ---
         function updateVision() {
-            // Ambil power sebenar pesakit dari input
-            const actualPatientPower = parseFloat(document.getElementById('actual-power').value);
+            const displayEl = document.getElementById('power-display');
+            const snellenEl = document.getElementById('snellen');
+            const rxPatient = parseFloat(document.getElementById('rx-patient').value);
+
+            // Update Paparan Digital
+            let powerString = currentPower.toFixed(2);
+            if (currentPower > 0) powerString = "+" + powerString;
+            displayEl.innerText = `SPH: ${powerString}`;
+
+            // Kira Perbezaan Blur
+            const difference = Math.abs(rxPatient - currentPower);
+            const blurAmount = difference * 4; // Boleh adjust multiplier ini untuk lebih extreme
             
-            // Kira perbezaan (selisih) antara kanta phoropter dan mata pesakit
-            // Math.abs digunakan supaya nilainya sentiasa positif (contoh: beza -2 dan -1.5 adalah 0.5)
-            const difference = Math.abs(actualPatientPower - currentPhoropterPower);
-            
-            // Logik Blur:
-            // Darabkan perbezaan dengan satu nilai (contoh: 4) untuk dapatkan radius blur dalam pixel
-            // Semakin besar perbezaan, semakin tinggi nilai px, semakin kabur imej.
-            // Kalau perbezaan = 0 (power dah ngam), blur = 0 (imej jelas).
-            const blurAmount = difference * 4; 
-            
-            // Apply CSS filter blur pada carta
-            const visionElement = document.getElementById('patient-vision');
-            visionElement.style.filter = `blur(${blurAmount}px)`;
+            snellenEl.style.filter = `blur(${blurAmount}px)`;
         }
 
-        // Initialize vision kali pertama page loading
+        // --- GSAP DRAGGABLE LOGIC ---
+        Draggable.create("#sph-dial", {
+            type: "rotation",
+            liveSnap: true,
+            snap: function(endValue) {
+                // Paksa kanta berhenti pada gandaan 15 darjah
+                return Math.round(endValue / degreePerClick) * degreePerClick;
+            },
+            onDrag: function() {
+                // Semak jika putaran melepasi tahap 'snap' yang seterusnya
+                let currentSnap = Math.round(this.rotation / degreePerClick) * degreePerClick;
+                
+                if (currentSnap !== lastRotation) {
+                    // Mainkan efek bunyi dan haptic setiap kali kanta klik
+                    playClickSound();
+                    triggerHaptic();
+                    
+                    // Kira power baru berdasarkan putaran (Ikut arah jam = negatif, lawan jam = positif)
+                    // Boleh terbalikkan formula ini jika UI anda berbeza
+                    currentPower = (currentSnap / degreePerClick) * -powerPerClick;
+                    
+                    updateVision();
+                    lastRotation = currentSnap;
+                }
+            }
+        });
+
+        // Initialize view bila mula-mula buka
         updateVision();
     </script>
-
 </body>
 </html>
